@@ -320,7 +320,7 @@ begin
   if not found or v_admin.role not in ('owner', 'admin') then
     raise exception 'not_authorized' using errcode = '42501';
   end if;
-  if p_setting_key not in ('maintenance_mode', 'require_admin_mfa', 'demo_banner')
+  if p_setting_key not in ('maintenance_mode', 'confirm_sensitive_actions', 'demo_banner')
      or p_value is null then
     raise exception 'invalid_platform_setting' using errcode = '22023';
   end if;
