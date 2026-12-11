@@ -434,6 +434,7 @@ async function route(req, res) {
     const displayName = typeof body.display_name === "string" ? body.display_name.trim() : "";
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     if (!validEmail(email) || email.length > 254
+        || displayName.length < 2 || displayName.length > 100) {
       throw new ApiError(400, "A valid display name and email are required", "invalid_user");
     }
     const created = await callRpc("admin_create_demo_user", {
