@@ -369,6 +369,10 @@ async function route(req, res) {
     requirePermission(session, "credits:write");
     if (!validUuid(creditsMatch[1])) throw new ApiError(400, "Invalid user identifier", "invalid_id");
     const body = await readJson(req);
+    const idempotencyKey = req.headers["idempotency-key"];
+    if (typeof idempotencyKey !== "string" || !validUuid(idempotencyKey)) {
+      throw new ApiError(400, "A valid Idempotency-Key UUID header is required", "idempotency_key_required");
+    }
     if (!["grant", "revoke"].includes(body.direction) || !Number.isSafeInteger(body.amount) || body.amount < 1 || body.amount > 1000000) {
       throw new ApiError(400, "Choose grant or revoke and an integer amount between 1 and 1,000,000", "invalid_credit_adjustment");
     }
@@ -385,9 +389,9 @@ async function route(req, res) {
       p_direction: body.direction,
       p_amount: body.amount,
       p_reason: body.reason.trim(),
-      p_request_id: id,
+      p_request_id: idempotencyKey,
     });
-    return sendJson(res, 200, { adjustment: result?.[0] || result, request_id: id });
+    return sendJson(res, 200, { adjustment: result?.[0] || result, request_id: id, idempotency_key: idempotencyKey });
   }
 
   const ledgerMatch = path.match(/^\/api\/users\/([^/]+)\/ledger$/);
