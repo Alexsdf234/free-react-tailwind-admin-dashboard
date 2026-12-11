@@ -13,7 +13,7 @@
   },
   "sidebar": {
     "groups": {
-      "menu": "القائمة",
+      "menu": "عمليات بانثر",
       "support": "الدعم",
       "others": "أخرى"
     },
@@ -22,7 +22,7 @@
       "pro": "احترافي"
     },
     "items": {
-      "dashboard": "لوحة التحكم",
+      "dashboard": "نظرة عامة",
       "ecommerceHome": "التجارة الإلكترونية",
       "analytics": "التحليلات",
       "marketing": "التسويق",
@@ -129,7 +129,12 @@
       "variants02": "المتغير 02",
       "variants03": "المتغير 03",
       "variants04": "المتغير 04",
-      "variants05": "المتغير 05"
+      "variants05": "المتغير 05",
+      "pantherUsers": "المستخدمون",
+      "pantherGames": "الألعاب",
+      "pantherSessions": "الجلسات",
+      "pantherAudit": "سجل التدقيق",
+      "pantherSettings": "الإعدادات"
     },
     "widget": {
       "title": "لوحة التحكم رقم 1 بـ Tailwind CSS",
