@@ -1,6 +1,7 @@
 import AppLayout from "@/components/layout/app-layout";
 import CalendarPage from "@/pages/main/calendar";
 import EcommercePage from "@/pages/main/dashboard/ecommerce";
+import PantherAdminPage from "@/pages/main/panther";
 import FormElementsPage from "@/pages/main/forms/form-elements";
 import { BlankPage, Error404Page } from "@/pages/main/pages";
 import ProfilePage from "@/pages/main/profile";
@@ -23,6 +24,11 @@ export default function App() {
       {/* Dashboard Layout */}
       <Route element={<AppLayout />}>
         <Route index element={<EcommercePage />} />
+        <Route path="/users" element={<PantherAdminPage />} />
+        <Route path="/games" element={<PantherAdminPage />} />
+        <Route path="/sessions" element={<PantherAdminPage />} />
+        <Route path="/audit" element={<PantherAdminPage />} />
+        <Route path="/settings" element={<PantherAdminPage />} />
 
         {/* Others Page */}
         <Route path="/profile" element={<ProfilePage />} />
