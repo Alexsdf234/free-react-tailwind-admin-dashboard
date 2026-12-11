@@ -23,7 +23,7 @@ export default function App() {
   return (
     <Routes>
       {/* Dashboard Layout */}
-      <Route element={<AdminAuthGate><AppLayout /></AdminAuthGate>>
+      <Route element={<AdminAuthGate><AppLayout /></AdminAuthGate>}>
         <Route index element={<EcommercePage />} />
         <Route path="/users" element={<PantherAdminPage />} />
         <Route path="/games" element={<PantherAdminPage />} />
