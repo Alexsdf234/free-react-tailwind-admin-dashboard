@@ -134,7 +134,8 @@
       "pantherGames": "الألعاب",
       "pantherSessions": "الجلسات",
       "pantherAudit": "سجل التدقيق",
-      "pantherSettings": "الإعدادات"
+      "pantherSettings": "الإعدادات",
+      "pantherAdmins": "المسؤولون"
     },
     "widget": {
       "title": "لوحة التحكم رقم 1 بـ Tailwind CSS",
