@@ -2,7 +2,6 @@ import AppLayout from "@/components/layout/app-layout";
 import AdminAuthGate from "@/components/panther/admin-auth-gate";
 import PantherLoginPage from "@/pages/main/panther-login";
 import CalendarPage from "@/pages/main/calendar";
-import EcommercePage from "@/pages/main/dashboard/ecommerce";
 import PantherAdminPage from "@/pages/main/panther";
 import PantherAdminsPage from "@/pages/main/panther-admins";
 import FormElementsPage from "@/pages/main/forms/form-elements";
@@ -25,7 +24,7 @@ export default function App() {
     <Routes>
       {/* Dashboard Layout */}
       <Route element={<AdminAuthGate><AppLayout /></AdminAuthGate>}>
-        <Route index element={<EcommercePage />} />
+        <Route index element={<PantherAdminPage />} />
         <Route path="/users" element={<PantherAdminPage />} />
         <Route path="/admins" element={<PantherAdminsPage />} />
         <Route path="/games" element={<PantherAdminPage />} />
