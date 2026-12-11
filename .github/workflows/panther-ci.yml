@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -126,9 +126,33 @@ jobs:
           SQL
       - name: Build application
         run: npm run build
-      - name: Commit verified lockfile security updates
-        if: github.event_name == 'push' && github.ref == 'refs/heads/panther-casino-admin'
+      - name: Upload verified dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: panther-verified-lock
+          path: package-lock.json
+          retention-days: 1
+
+  commit_lockfile:
+    name: Commit verified dependency lockfile
+    if: github.event_name == 'push' && github.ref == 'refs/heads/panther-casino-admin'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out working branch
+        uses: actions/checkout@v4
+        with:
+          ref: panther-casino-admin
+      - name: Download verified lockfile
+        uses: actions/download-artifact@v4
+        with:
+          name: panther-verified-lock
+          path: /tmp/panther-lock
+      - name: Commit lockfile changes
         run: |
+          cp /tmp/panther-lock/package-lock.json package-lock.json
           if git diff --quiet -- package-lock.json; then
             echo "No dependency lockfile changes to commit."
             exit 0
