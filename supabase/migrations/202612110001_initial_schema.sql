@@ -156,7 +156,7 @@ begin
   if p_request_id is null then raise exception 'idempotency_key_required' using errcode = '22023'; end if;
   perform pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0));
   v_delta := case when p_direction = 'grant' then p_amount else -p_amount end;
-  select * into v_existing from public.credit_ledger where request_id = p_request_id;
+  select cl.* into v_existing from public.credit_ledger as cl where cl.request_id = p_request_id;
   if found then
     if v_existing.actor_admin_id <> v_admin.id or v_existing.user_id <> p_user_id or v_existing.entry_type <> p_direction
        or v_existing.amount <> v_delta or v_existing.reason <> trim(p_reason) then
