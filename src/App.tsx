@@ -26,6 +26,7 @@ export default function App() {
       <Route element={<AdminAuthGate><AppLayout /></AdminAuthGate>}>
         <Route index element={<EcommercePage />} />
         <Route path="/users" element={<PantherAdminPage />} />
+        <Route path="/admins" element={<PantherAdminPage />} />
         <Route path="/games" element={<PantherAdminPage />} />
         <Route path="/sessions" element={<PantherAdminPage />} />
         <Route path="/audit" element={<PantherAdminPage />} />
