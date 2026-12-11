@@ -26,6 +26,8 @@ Abre SQL Editor en Supabase y ejecuta íntegramente:
 
 `supabase/migrations/202612110001_initial_schema.sql`
 
+Después ejecuta también la migración `supabase/migrations/202612110002_admin_staff_management.sql`, que añade invitaciones, roles de personal y protección contra desactivar al último propietario activo.
+
 La migración crea las tablas de administradores, usuarios demo, cuentas de créditos, libro mayor, juegos, sesiones, ajustes y auditoría. Activa RLS sin políticas para el navegador, de modo que el acceso a los datos pase exclusivamente por la API con la clave de servicio.
 
 Las funciones SQL de ajustes de créditos, cambios de estado, creación de usuarios y juegos verifican el rol activo y escriben el evento de auditoría dentro de la misma transacción. El libro mayor y la auditoría son append-only: no se editan ni eliminan registros; las correcciones se hacen con nuevas entradas compensatorias.
@@ -50,7 +52,7 @@ Roles incluidos:
 - `operator`: usuarios demo y créditos demo; sin cambios de catálogo o configuración.
 - `auditor`: solo lectura.
 
-No existe endpoint de registro, de asignación de roles ni de autoelevación. Las cuentas administrativas se aprovisionan manualmente desde Supabase y mediante SQL controlado.
+No existe registro público ni autoelevación. El primer propietario se aprovisiona manualmente desde Supabase. Después, el propietario puede enviar invitaciones desde el módulo **Administradores** del panel y asignar roles de administrador, operador o auditor. Solo el propietario puede cambiar roles o desactivar cuentas; la base de datos impide editar la propia cuenta y desactivar al último propietario activo. Cada cambio queda en auditoría.
 
 ## 4. Configurar entorno local
 
@@ -88,6 +90,7 @@ Activa además MFA desde el proveedor de identidad para todas las cuentas de adm
 - `GET /api/dashboard`.
 - `GET/POST /api/users`, `PATCH /api/users/:id/status`, `POST /api/users/:id/credits`, `GET /api/users/:id/ledger`.
 - `GET/POST /api/games`, `PATCH /api/games/:id/status`.
+- `GET/POST /api/admins`, `PATCH /api/admins/:id` (invitaciones y gestión de roles, solo propietario).
 - `GET /api/sessions`, `GET /api/audit`.
 - `GET /api/settings`, `PATCH /api/settings/:key`.
 
@@ -95,7 +98,7 @@ La API limita la edición de créditos a créditos de demostración, exige una r
 
 ## Estado actual y tareas manuales pendientes
 
-El panel ya consulta la API para usuarios, juegos, sesiones, auditoría, configuración y resumen. Los cambios administrativos pasan por el backend y las funciones transaccionales de PostgreSQL. GitHub Actions comprueba sintaxis del servidor, aplica la migración en PostgreSQL de prueba, prueba las funciones de administración y compila el frontend.
+El panel ya consulta la API para usuarios, administradores, juegos, sesiones, auditoría, configuración y resumen. El módulo Administradores envía invitaciones con Supabase Auth; debes configurar SMTP y URLs de redirección en Supabase para que los correos de invitación lleguen correctamente. Los cambios administrativos pasan por el backend y las funciones transaccionales de PostgreSQL. GitHub Actions comprueba sintaxis del servidor, aplica la migración en PostgreSQL de prueba, prueba las funciones de administración y compila el frontend.
 
 La conexión con un proyecto Supabase real todavía debe configurarse manualmente:
 
