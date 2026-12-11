@@ -50,6 +50,8 @@ export default function PantherAdminPage() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [users, setUsers] = useState<DemoUser[]>([]);
+  const [usersTotal, setUsersTotal] = useState(0);
+  const [usersPage, setUsersPage] = useState(1);
   const [games, setGames] = useState<Game[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [events, setEvents] = useState<AuditEvent[]>([]);
@@ -81,11 +83,13 @@ export default function PantherAdminPage() {
         const params = new URLSearchParams();
         if (search.trim()) params.set("search", search.trim());
         if (statusFilter !== "all") params.set("status", statusFilter);
+        params.set("page", String(usersPage));
         const [data, settingsData] = await Promise.all([
-          apiRequest<{ users: DemoUser[] }>(`/api/users?${params.toString()}`),
+          apiRequest<{ users: DemoUser[]; total: number; page: number; per_page: number }>(`/api/users?${params.toString()}`),
           apiRequest<{ settings: Setting[] }>("/api/settings"),
         ]);
         setUsers(data.users);
+        setUsersTotal(data.total);
         setSettings(Object.fromEntries(settingsData.settings.map((setting) => [setting.setting_key, setting.value])));
       } else if (section === "games") {
         const [data, settingsData] = await Promise.all([
@@ -115,7 +119,7 @@ export default function PantherAdminPage() {
     apiRequest<{ permissions: string[] }>("/api/auth/me").then((session) => setPermissions(session.permissions)).catch(() => setPermissions([]));
   }, []);
 
-    useEffect(() => { void reload(); }, [section, search, statusFilter]);
+    useEffect(() => { void reload(); }, [section, search, statusFilter, usersPage]);
 
   async function createUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -124,6 +128,7 @@ export default function PantherAdminPage() {
     try {
       await apiRequest("/api/users", { method: "POST", body: JSON.stringify({ display_name: form.get("display_name"), email: form.get("email") }) });
       setShowCreateUser(false);
+      setUsersPage(1);
       setNotice({ kind: "success", text: "Usuario de demostración creado." });
       await reload();
     } catch (error) {
@@ -251,12 +256,12 @@ export default function PantherAdminPage() {
       {loading ? <div className={`${panel} p-10 text-center text-sm text-gray-500`}>Consultando el backend...</div> : <>
         {section === "users" && <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className={`${panel} p-4`}><p className="text-xs text-gray-500">Usuarios en esta consulta</p><p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">{users.length}</p></div>
-            <div className={`${panel} p-4`}><p className="text-xs text-gray-500">Activos en esta consulta</p><p className="mt-2 text-2xl font-bold text-emerald-600">{activeUsers}</p></div>
-            <div className={`${panel} p-4`}><p className="text-xs text-gray-500">Créditos ficticios en consulta</p><p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">{number(totalDemoCredits)}</p></div>
+            <div className={`${panel} p-4`}><p className="text-xs text-gray-500">Usuarios encontrados</p><p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">{number(usersTotal)}</p></div>
+            <div className={`${panel} p-4`}><p className="text-xs text-gray-500">Activos en esta página</p><p className="mt-2 text-2xl font-bold text-emerald-600">{activeUsers}</p></div>
+            <div className={`${panel} p-4`}><p className="text-xs text-gray-500">Créditos ficticios en esta página</p><p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">{number(totalDemoCredits)}</p></div>
           </div>
           <section className={`${panel} p-4 sm:p-5`}>
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center"><input className={field} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar por nombre, correo o ID..." aria-label="Buscar usuarios" /><select className={`${field} sm:max-w-48`} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filtrar estado"><option value="all">Todos los estados</option><option value="active">Activos</option><option value="review">En revisión</option><option value="suspended">Suspendidos</option></select>{can("users:write") && <button type="button" className={goldButton} onClick={() => setShowCreateUser((value) => !value)}>Crear usuario demo</button>}</div>
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center"><input className={field} value={search} maxLength={100} onChange={(e) => { setSearch(e.target.value); setUsersPage(1); }} placeholder="Buscar por nombre, correo o ID..." aria-label="Buscar usuarios" /><select className={`${field} sm:max-w-48`} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setUsersPage(1); }} aria-label="Filtrar estado"><option value="all">Todos los estados</option><option value="active">Activos</option><option value="review">En revisión</option><option value="suspended">Suspendidos</option></select>{can("users:write") && <button type="button" className={goldButton} onClick={() => setShowCreateUser((value) => !value)}>Crear usuario demo</button>}</div>
             {showCreateUser && <form onSubmit={createUser} className="mb-5 grid grid-cols-1 gap-3 rounded-xl border border-amber-500/20 bg-amber-50/40 p-4 dark:bg-amber-400/5 sm:grid-cols-3"><input className={field} name="display_name" required minLength={2} maxLength={100} placeholder="Nombre visible" /><input className={field} name="email" type="email" required maxLength={254} placeholder="Correo ficticio" /><button className={goldButton} disabled={saving}>Guardar usuario</button></form>}
             <div className="overflow-x-auto"><table className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b border-gray-100 text-xs uppercase tracking-wide text-gray-400 dark:border-white/10"><th className="pb-3 font-medium">Usuario</th><th className="pb-3 font-medium">Alta</th><th className="pb-3 font-medium">Créditos demo</th><th className="pb-3 font-medium">Estado</th><th className="pb-3 text-right font-medium">Acciones manuales</th></tr></thead><tbody>{users.map((user) => <tr key={user.id} className="border-b border-gray-50 last:border-0 dark:border-white/5"><td className="py-4"><p className="font-semibold text-gray-800 dark:text-gray-100">{user.display_name}</p><p className="mt-1 text-xs text-gray-500">{user.email}</p></td><td className="py-4 text-gray-500">{formatDate(user.created_at)}</td><td className="py-4 font-semibold tabular-nums text-gray-800 dark:text-gray-200">{number(balanceOf(user))}</td><td className="py-4"><Status value={user.status} /></td><td className="space-x-2 py-4 text-right">{can("users:read") && <button type="button" onClick={() => void toggleCreditLedger(user.id)} className={quietButton}>Libro mayor</button>}{can("credits:write") && <button type="button" disabled={saving} onClick={() => { if (creditUser === user.id) setCreditUser(null); else { setCreditUser(user.id); setCreditRequestKeys((current) => ({ ...current, [user.id]: current[user.id] || crypto.randomUUID() })); } }} className={quietButton}>Ajustar créditos</button>}{can("users:write") && <button type="button" disabled={saving} onClick={() => void updateUserStatus(user)} className={quietButton}>{user.status === "suspended" ? "Reactivar" : "Suspender"}</button>}</td></tr>)}</tbody></table>{users.length === 0 && <Empty>No hay usuarios. Crea una cuenta de demostración para comenzar.</Empty>}</div>
             {ledgerForUser && <div className="mt-5 overflow-x-auto rounded-xl border border-gray-200 p-4 dark:border-white/10"><div className="mb-3 flex items-center justify-between gap-3"><h3 className="font-semibold text-gray-900 dark:text-white">Libro mayor de créditos demo</h3><button type="button" className={quietButton} onClick={() => setLedgerForUser(null)}>Cerrar</button></div><table className="w-full min-w-[640px] text-left text-sm"><thead><tr className="border-b border-gray-100 text-xs uppercase text-gray-400 dark:border-white/10"><th className="pb-3 font-medium">Movimiento</th><th className="pb-3 font-medium">Cantidad</th><th className="pb-3 font-medium">Saldo posterior</th><th className="pb-3 font-medium">Motivo / administrador</th><th className="pb-3 font-medium">Fecha</th></tr></thead><tbody>{ledgerRows.map((entry) => <tr key={entry.id} className="border-b border-gray-50 last:border-0 dark:border-white/5"><td className="py-3">{entry.entry_type === "grant" ? "Asignación" : "Retiro demo"}</td><td className="py-3 font-semibold tabular-nums">{number(Math.abs(entry.amount))}</td><td className="py-3 tabular-nums">{number(entry.balance_after)}</td><td className="py-3"><p>{entry.reason}</p><p className="mt-1 text-xs text-gray-400">{entry.admin_users?.display_name || "Administrador"}</p></td><td className="py-3 text-xs text-gray-500">{formatDate(entry.created_at)}</td></tr>)}</tbody></table>{ledgerRows.length === 0 && <Empty>No hay movimientos para esta cuenta.</Empty>}</div>}
