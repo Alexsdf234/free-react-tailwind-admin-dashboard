@@ -24,3 +24,8 @@ dist-ssr
 *.sln
 *.sw?
 .commandcode
+
+# Environment secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
