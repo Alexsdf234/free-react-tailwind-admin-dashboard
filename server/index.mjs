@@ -245,6 +245,17 @@ function resetLoginLimit(req) {
   loginAttempts.delete(req.socket.remoteAddress || "unknown");
 }
 
+function validEmail(value) {
+  if (typeof value !== "string" || value.length > 254) return false;
+  const at = value.indexOf("@");
+  if (at <= 0 || at !== value.lastIndexOf("@")) return false;
+  const local = value.slice(0, at);
+  const domain = value.slice(at + 1);
+  return local.length <= 64 && domain.length <= 253 && domain.includes(".")
+    && !domain.startsWith(".") && !domain.endsWith(".")
+    && !value.includes(" ") && !/[<>(),;]/.test(value);
+}
+
 function validUuid(value) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
@@ -321,7 +332,7 @@ async function route(req, res) {
     const displayName = typeof body.display_name === "string" ? body.display_name.trim() : "";
     const role = body.role;
     if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254
-        || displayName.length < 2 || displayName.length > 100
+    if (!validEmail(email) || email.length > 254
         || !["admin", "operator", "auditor"].includes(role)) {
       throw new ApiError(400, "Enter a valid email, display name and administrator role", "invalid_admin_invitation");
     }
@@ -422,7 +433,7 @@ async function route(req, res) {
     const body = await readJson(req);
     const displayName = typeof body.display_name === "string" ? body.display_name.trim() : "";
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    if (displayName.length < 2 || displayName.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!validEmail(email) || email.length > 254
       throw new ApiError(400, "A valid display name and email are required", "invalid_user");
     }
     const created = await callRpc("admin_create_demo_user", {
