@@ -332,6 +332,7 @@ async function route(req, res) {
     const displayName = typeof body.display_name === "string" ? body.display_name.trim() : "";
     const role = body.role;
     if (!validEmail(email) || email.length > 254
+        || displayName.length < 2 || displayName.length > 100
         || !["admin", "operator", "auditor"].includes(role)) {
       throw new ApiError(400, "Enter a valid email, display name and administrator role", "invalid_admin_invitation");
     }
