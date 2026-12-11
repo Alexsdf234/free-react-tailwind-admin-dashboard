@@ -23,8 +23,8 @@ class ApiError extends Error {
 }
 
 const rolePermissions = {
-  owner: new Set(["dashboard:read", "users:read", "users:write", "credits:write", "games:read", "games:write", "sessions:read", "audit:read", "settings:read", "settings:write"]),
-  admin: new Set(["dashboard:read", "users:read", "users:write", "credits:write", "games:read", "games:write", "sessions:read", "audit:read", "settings:read", "settings:write"]),
+  owner: new Set(["dashboard:read", "users:read", "users:write", "credits:write", "admins:read", "admins:write", "games:read", "games:write", "sessions:read", "audit:read", "settings:read", "settings:write"]),
+  admin: new Set(["dashboard:read", "users:read", "users:write", "credits:write", "admins:read", "games:read", "games:write", "sessions:read", "audit:read", "settings:read", "settings:write"]),
   operator: new Set(["dashboard:read", "users:read", "users:write", "credits:write", "games:read", "sessions:read", "audit:read", "settings:read"]),
   auditor: new Set(["dashboard:read", "users:read", "games:read", "sessions:read", "audit:read", "settings:read"]),
 };
@@ -301,6 +301,80 @@ async function route(req, res) {
       permissions: [...rolePermissions[session.admin.role]],
       request_id: id,
     });
+  }
+
+  if (path === "/api/admins" && method === "GET") {
+    requirePermission(session, "admins:read");
+    const params = new URLSearchParams({
+      select: "id,email,display_name,role,is_active,created_at,updated_at",
+      order: "created_at.desc",
+      limit: "200",
+    });
+    const result = await upstream(`/rest/v1/admin_users?${params}`, { serviceRole: true });
+    return sendJson(res, 200, { admins: result.data || [], request_id: id });
+  }
+
+  if (path === "/api/admins" && method === "POST") {
+    requirePermission(session, "admins:write");
+    const body = await readJson(req);
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const displayName = typeof body.display_name === "string" ? body.display_name.trim() : "";
+    const role = body.role;
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254
+        || displayName.length < 2 || displayName.length > 100
+        || !["admin", "operator", "auditor"].includes(role)) {
+      throw new ApiError(400, "Enter a valid email, display name and administrator role", "invalid_admin_invitation");
+    }
+
+    const invitation = await upstream("/auth/v1/invite", {
+      method: "POST",
+      body: { email, data: { display_name: displayName } },
+      serviceRole: true,
+    });
+    const invitedAuthUserId = invitation.data?.id || invitation.data?.user?.id;
+    if (!validUuid(invitedAuthUserId)) {
+      throw new ApiError(502, "The identity provider did not return an invitation user identifier", "invite_response_invalid");
+    }
+
+    try {
+      const admin = await callRpc("admin_create_admin", {
+        p_actor_auth_user_id: session.authUser.id,
+        p_new_auth_user_id: invitedAuthUserId,
+        p_email: email,
+        p_display_name: displayName,
+        p_role: role,
+        p_request_id: id,
+      });
+      return sendJson(res, 201, { admin, invitation_sent: true, request_id: id });
+    } catch (error) {
+      await upstream(`/auth/v1/admin/users/${invitedAuthUserId}`, {
+        method: "DELETE",
+        serviceRole: true,
+      }).catch(() => {});
+      throw error;
+    }
+  }
+
+  const adminAccessMatch = path.match(/^\\/api\\/admins\\/([^/]+)$/);
+  if (adminAccessMatch && method === "PATCH") {
+    requirePermission(session, "admins:write");
+    if (!validUuid(adminAccessMatch[1])) throw new ApiError(400, "Invalid administrator identifier", "invalid_id");
+    const body = await readJson(req);
+    if (!["owner", "admin", "operator", "auditor"].includes(body.role)
+        || typeof body.is_active !== "boolean"
+        || typeof body.reason !== "string"
+        || body.reason.trim().length < 5 || body.reason.length > 500) {
+      throw new ApiError(400, "A valid role, active state and reason are required", "invalid_admin_access_change");
+    }
+    const admin = await callRpc("admin_update_admin_access", {
+      p_actor_auth_user_id: session.authUser.id,
+      p_target_admin_id: adminAccessMatch[1],
+      p_role: body.role,
+      p_is_active: body.is_active,
+      p_reason: body.reason.trim(),
+      p_request_id: id,
+    });
+    return sendJson(res, 200, { admin, request_id: id });
   }
 
   if (path === "/api/dashboard" && method === "GET") {
