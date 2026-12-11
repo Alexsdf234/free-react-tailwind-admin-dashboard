@@ -402,6 +402,30 @@ async function route(req, res) {
     return sendJson(res, 200, { games: result.data || [], request_id: id });
   }
 
+  if (path === "/api/games" && method === "POST") {
+    requirePermission(session, "games:write");
+    const body = await readJson(req);
+    const slug = typeof body.slug === "string" ? body.slug.trim().toLowerCase() : "";
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    const category = typeof body.category === "string" ? body.category.trim() : "";
+    const rtp = body.rtp_percent === null || body.rtp_percent === undefined || body.rtp_percent === ""
+      ? null : Number(body.rtp_percent);
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || name.length < 2 || name.length > 100
+        || category.length < 2 || category.length > 40
+        || (rtp !== null && (!Number.isFinite(rtp) || rtp <= 0 || rtp > 100))) {
+      throw new ApiError(400, "Enter a valid game slug, name, category and optional RTP between 0 and 100", "invalid_game");
+    }
+    const game = await callRpc("admin_create_game", {
+      p_actor_auth_user_id: session.authUser.id,
+      p_slug: slug,
+      p_name: name,
+      p_category: category,
+      p_rtp_percent: rtp,
+      p_request_id: id,
+    });
+    return sendJson(res, 201, { game, request_id: id });
+  }
+
   const gameMatch = path.match(/^\/api\/games\/([^/]+)\/status$/);
   if (gameMatch && method === "PATCH") {
     requirePermission(session, "games:write");
