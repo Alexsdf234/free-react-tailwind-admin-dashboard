@@ -58,6 +58,8 @@ export default function PantherAdminPage() {
   const [showCreateUser, setShowCreateUser] = useState(false);
   const [showCreateGame, setShowCreateGame] = useState(false);
   const [creditUser, setCreditUser] = useState<string | null>(null);
+  const [permissions, setPermissions] = useState<string[]>([]);
+  const can = (permission: string) => permissions.includes(permission);
 
   const info: Record<string, { eyebrow: string; title: string; description: string }> = {
     users: { eyebrow: "Gestión de cuentas", title: "Usuarios", description: "Crea cuentas de demostración, consulta sus saldos ficticios y administra sus estados." },
@@ -97,7 +99,11 @@ export default function PantherAdminPage() {
     }
   }
 
-  useEffect(() => { void reload(); }, [section, search, statusFilter]);
+  useEffect(() => {
+    apiRequest<{ permissions: string[] }>("/api/auth/me").then((session) => setPermissions(session.permissions)).catch(() => setPermissions([]));
+  }, []);
+
+    useEffect(() => { void reload(); }, [section, search, statusFilter]);
 
   async function createUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
