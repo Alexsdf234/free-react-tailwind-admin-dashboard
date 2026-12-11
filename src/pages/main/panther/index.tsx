@@ -77,11 +77,19 @@ export default function PantherAdminPage() {
         const params = new URLSearchParams();
         if (search.trim()) params.set("search", search.trim());
         if (statusFilter !== "all") params.set("status", statusFilter);
-        const data = await apiRequest<{ users: DemoUser[] }>(`/api/users?${params.toString()}`);
+        const [data, settingsData] = await Promise.all([
+          apiRequest<{ users: DemoUser[] }>(`/api/users?${params.toString()}`),
+          apiRequest<{ settings: Setting[] }>("/api/settings"),
+        ]);
         setUsers(data.users);
+        setSettings(Object.fromEntries(settingsData.settings.map((setting) => [setting.setting_key, setting.value])));
       } else if (section === "games") {
-        const data = await apiRequest<{ games: Game[] }>("/api/games");
+        const [data, settingsData] = await Promise.all([
+          apiRequest<{ games: Game[] }>("/api/games"),
+          apiRequest<{ settings: Setting[] }>("/api/settings"),
+        ]);
         setGames(data.games);
+        setSettings(Object.fromEntries(settingsData.settings.map((setting) => [setting.setting_key, setting.value])));
       } else if (section === "sessions") {
         const data = await apiRequest<{ sessions: Session[] }>("/api/sessions");
         setSessions(data.sessions);
