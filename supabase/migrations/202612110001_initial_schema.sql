@@ -154,10 +154,11 @@ begin
     raise exception 'reason_required' using errcode = '22023';
   end if;
   if p_request_id is null then raise exception 'idempotency_key_required' using errcode = '22023'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0));
   v_delta := case when p_direction = 'grant' then p_amount else -p_amount end;
   select * into v_existing from public.credit_ledger where request_id = p_request_id;
   if found then
-    if v_existing.user_id <> p_user_id or v_existing.entry_type <> p_direction
+    if v_existing.actor_admin_id <> v_admin.id or v_existing.user_id <> p_user_id or v_existing.entry_type <> p_direction
        or v_existing.amount <> v_delta or v_existing.reason <> trim(p_reason) then
       raise exception 'idempotency_key_reused_with_different_payload' using errcode = '22023';
     end if;
@@ -266,7 +267,7 @@ $$;
 revoke all on function public.admin_adjust_demo_credits(uuid, uuid, text, bigint, text, uuid) from public, anon, authenticated;
 revoke all on function public.admin_update_demo_user_status(uuid, uuid, text, text, text) from public, anon, authenticated;
 revoke all on function public.admin_update_game_status(uuid, uuid, text, text) from public, anon, authenticated;
-grant execute on function public.admin_adjust_demo_credits(uuid, uuid, text, bigint, text, text) to service_role;
+grant execute on function public.admin_adjust_demo_credits(uuid, uuid, text, bigint, text, uuid) to service_role;
 grant execute on function public.admin_update_demo_user_status(uuid, uuid, text, text, text) to service_role;
 grant execute on function public.admin_update_game_status(uuid, uuid, text, text) to service_role;
 
