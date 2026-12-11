@@ -22,7 +22,8 @@ import {
   UserCircleIcon,
 } from "@/icons";
 import { cn } from "@/utils";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { apiRequest, type AdminSessionResponse } from "@/lib/panther-api";
 import { Link, useLocation, useNavigate } from "react-router";
 
 export default function UserDropdown() {
@@ -32,6 +33,16 @@ export default function UserDropdown() {
   const changeLocale = useChangeLocale();
   const { pathname } = useLocation();
   const [isOpen, setIsOpen] = useState(false);
+  const [adminSession, setAdminSession] = useState<AdminSessionResponse | null>(null);
+
+  useEffect(() => {
+    apiRequest<AdminSessionResponse>("/api/auth/me").then(setAdminSession).catch(() => setAdminSession(null));
+  }, []);
+
+  const handleSignOut = async () => {
+    try { await apiRequest("/api/auth/logout", { method: "POST" }); }
+    finally { navigate("/admin-login", { replace: true }); }
+  };
 
   const currentLang = getLanguage(locale);
   const CurrentFlagIcon = currentLang.FlagIcon;
@@ -46,7 +57,7 @@ export default function UserDropdown() {
       <DropdownMenuTrigger className="dropdown-toggle flex items-center text-gray-700 dark:text-gray-400">
         <span className="me-3 flex h-11 w-11 items-center justify-center rounded-lg border border-amber-400/30 bg-amber-400/10 text-sm font-black text-amber-500">P</span>
 
-        <span className="me-1 block text-sm font-medium">Administrador</span>
+        <span className="me-1 block text-sm font-medium">{adminSession?.user.display_name || "Administrador"}</span>
 
         <ChevronDownIcon
           className={cn(
@@ -59,10 +70,10 @@ export default function UserDropdown() {
       <DropdownMenuContent align="end" sideOffset={12} className="w-65 p-3">
         <div className="px-3 py-2">
           <span className="block text-sm font-medium text-gray-700 dark:text-gray-400">
-            Administrador PANTHER
+            {adminSession?.user.display_name || "Administrador PANTHER"}
           </span>
           <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-            Cuenta interna de demostración
+            {adminSession?.user.email || "Cuenta administrativa"} · {adminSession?.user.role || "admin"}
           </span>
         </div>
 
@@ -145,7 +156,7 @@ export default function UserDropdown() {
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem variant="destructive" render={<Link to="/signin" />}>
+        <DropdownMenuItem variant="destructive" onClick={() => void handleSignOut()}>
           <LogOutIcon />
           {t("signOut")}
         </DropdownMenuItem>
