@@ -252,7 +252,7 @@ export default function PantherAdminPage() {
         </div>
       </header>
       <nav aria-label="Navegación administrativa" className="flex gap-1 overflow-x-auto rounded-2xl border border-gray-200 bg-white p-1.5 shadow-sm dark:border-white/10 dark:bg-gray-900">
-        {[{to:"/",label:"Resumen"},{to:"/users",label:"Usuarios"},{to:"/admins",label:"Administradores",permission:"admins:read"},{to:"/games",label:"Juegos"},{to:"/sessions",label:"Sesiones"},{to:"/audit",label:"Auditoría"},{to:"/settings",label:"Configuración"}].filter((item) => !("permission" in item) || can(item.permission)).map((item) => <Link key={item.to} to={item.to} className={`whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-semibold transition sm:px-4 sm:text-sm ${pathname === item.to ? "bg-gray-950 text-amber-300 dark:bg-amber-400 dark:text-gray-950" : "text-gray-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"}`}>{item.label}</Link>)}
+        {[{to:"/",label:"Resumen"},{to:"/users",label:"Usuarios"},{to:"/admins",label:"Administradores",permission:"admins:read"},{to:"/games",label:"Juegos"},{to:"/sessions",label:"Sesiones"},{to:"/audit",label:"Auditoría"},{to:"/settings",label:"Configuración"}].filter((item) => !("permission" in item) || can(String(item.permission))).map((item) => <Link key={item.to} to={item.to} className={`whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-semibold transition sm:px-4 sm:text-sm ${pathname === item.to ? "bg-gray-950 text-amber-300 dark:bg-amber-400 dark:text-gray-950" : "text-gray-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"}`}>{item.label}</Link>)}
       </nav>
 
       <Heading {...heading} />
