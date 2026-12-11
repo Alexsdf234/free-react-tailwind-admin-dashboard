@@ -4,6 +4,7 @@ import PantherLoginPage from "@/pages/main/panther-login";
 import CalendarPage from "@/pages/main/calendar";
 import EcommercePage from "@/pages/main/dashboard/ecommerce";
 import PantherAdminPage from "@/pages/main/panther";
+import PantherAdminsPage from "@/pages/main/panther-admins";
 import FormElementsPage from "@/pages/main/forms/form-elements";
 import { BlankPage, Error404Page } from "@/pages/main/pages";
 import ProfilePage from "@/pages/main/profile";
@@ -26,6 +27,7 @@ export default function App() {
       <Route element={<AdminAuthGate><AppLayout /></AdminAuthGate>}>
         <Route index element={<EcommercePage />} />
         <Route path="/users" element={<PantherAdminPage />} />
+        <Route path="/admins" element={<PantherAdminsPage />} />
         <Route path="/admins" element={<PantherAdminPage />} />
         <Route path="/games" element={<PantherAdminPage />} />
         <Route path="/sessions" element={<PantherAdminPage />} />
