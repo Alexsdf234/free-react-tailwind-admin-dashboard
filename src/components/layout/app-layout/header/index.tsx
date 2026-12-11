@@ -60,17 +60,9 @@ export default function AppHeader() {
             )}
           </Button>
 
-          <Link to="/" className="xl:hidden">
-            <img
-              className="h-8 w-38.5 dark:hidden"
-              src="/images/logo/logo.svg"
-              alt="Logo"
-            />
-            <img
-              className="hidden h-8 w-38.5 dark:block"
-              src="/images/logo/logo-dark.svg"
-              alt="Logo"
-            />
+          <Link to="/" aria-label="PANTHER CASINO, inicio" className="flex items-center gap-2 xl:hidden">
+            <span className="flex size-8 items-center justify-center rounded-lg border border-amber-400/30 bg-amber-400/10 text-sm font-black text-amber-500">P</span>
+            <span className="text-xs font-extrabold tracking-[0.16em] text-gray-900 dark:text-white">PANTHER</span>
           </Link>
 
           <Button
