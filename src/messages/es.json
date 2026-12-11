@@ -13,7 +13,7 @@
   },
   "sidebar": {
     "groups": {
-      "menu": "Menú",
+      "menu": "Operaciones PANTHER",
       "support": "Soporte",
       "others": "Otros"
     },
@@ -22,7 +22,7 @@
       "pro": "pro"
     },
     "items": {
-      "dashboard": "Panel",
+      "dashboard": "Resumen",
       "ecommerceHome": "Comercio electrónico",
       "analytics": "Analítica",
       "marketing": "Marketing",
@@ -129,7 +129,12 @@
       "variants02": "Variantes 02",
       "variants03": "Variantes 03",
       "variants04": "Variantes 04",
-      "variants05": "Variantes 05"
+      "variants05": "Variantes 05",
+      "pantherUsers": "Usuarios",
+      "pantherGames": "Juegos",
+      "pantherSessions": "Sesiones",
+      "pantherAudit": "Auditoría",
+      "pantherSettings": "Configuración"
     },
     "widget": {
       "title": "Panel n.º 1 de Tailwind CSS",
