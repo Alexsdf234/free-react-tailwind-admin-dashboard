@@ -328,12 +328,12 @@ async function route(req, res) {
     const status = url.searchParams.get("status") || "all";
     if (["active", "review", "suspended"].includes(status)) params.set("status", `eq.${status}`);
     const search = (url.searchParams.get("search") || "").trim().slice(0, 100);
-    if (search) {
-      const escaped = search.replace(/[\\\\,*()]/g, (character) => `\\\\${character}`);
+    const searchTerm = search.replace(/[\\\\,*()]/g, " ").trim();
+    if (searchTerm) {
       if (validUuid(search)) {
-        params.set("or", `(id.eq.${search},display_name.ilike.*${escaped}*,email.ilike.*${escaped}*)`);
+        params.set("or", `(id.eq.${search},display_name.ilike.*${searchTerm}*,email.ilike.*${searchTerm}*)`);
       } else {
-        params.set("or", `(display_name.ilike.*${escaped}*,email.ilike.*${escaped}*)`);
+        params.set("or", `(display_name.ilike.*${searchTerm}*,email.ilike.*${searchTerm}*)`);
       }
     }
     const result = await upstream(`/rest/v1/demo_users?${params}`, { serviceRole: true, prefer: "count=exact" });
