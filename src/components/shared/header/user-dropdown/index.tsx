@@ -41,6 +41,7 @@ export default function UserDropdown() {
 
   const handleSignOut = async () => {
     try { await apiRequest("/api/auth/logout", { method: "POST" }); }
+    catch { /* The browser session is discarded locally even if the API is unreachable. */ }
     finally { navigate("/admin-login", { replace: true }); }
   };
 
