@@ -106,9 +106,15 @@ alter table public.admin_audit_logs enable row level security;
 alter table public.platform_settings enable row level security;
 
 -- The API service role may read through PostgREST; browser roles receive no table grants.
-revoke all on all tables in schema public from anon, authenticated;
+revoke all on table
+  public.admin_users, public.demo_users, public.demo_credit_accounts, public.credit_ledger,
+  public.games, public.game_sessions, public.admin_audit_logs, public.platform_settings
+from anon, authenticated;
 grant usage on schema public to service_role;
-grant select on all tables in schema public to service_role;
+grant select on table
+  public.admin_users, public.demo_users, public.demo_credit_accounts, public.credit_ledger,
+  public.games, public.game_sessions, public.admin_audit_logs, public.platform_settings
+to service_role;
 alter default privileges for role postgres in schema public
   grant select on tables to service_role;
 
