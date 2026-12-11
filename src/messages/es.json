@@ -134,7 +134,8 @@
       "pantherGames": "Juegos",
       "pantherSessions": "Sesiones",
       "pantherAudit": "Auditoría",
-      "pantherSettings": "Configuración"
+      "pantherSettings": "Configuración",
+      "pantherAdmins": "Administradores"
     },
     "widget": {
       "title": "Panel n.º 1 de Tailwind CSS",
