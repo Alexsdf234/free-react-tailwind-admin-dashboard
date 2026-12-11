@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Typecheck, API syntax, database migration and build
@@ -55,5 +59,43 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/panther_test
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612110001_initial_schema.sql
+      - name: Test transactional admin database functions
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/panther_test
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO auth.users (id) VALUES ('11111111-1111-4111-8111-111111111111');
+          INSERT INTO public.admin_users (auth_user_id, email, display_name, role)
+          VALUES ('11111111-1111-4111-8111-111111111111', 'owner@example.test', 'CI Owner', 'owner');
+          INSERT INTO public.demo_users (id, display_name, email)
+          VALUES ('22222222-2222-4222-8222-222222222222', 'CI Demo User', 'demo@example.test');
+          SET ROLE service_role;
+          SELECT * FROM public.admin_adjust_demo_credits('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'grant', 500, 'CI ledger grant test', 'ci-grant');
+          SELECT * FROM public.admin_adjust_demo_credits('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'revoke', 50, 'CI ledger revoke test', 'ci-revoke');
+          SELECT * FROM public.admin_update_demo_user_status('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'review', 'CI status test', 'ci-status');
+          SELECT * FROM public.admin_create_demo_user('11111111-1111-4111-8111-111111111111', 'Second CI User', 'second-demo@example.test', 'ci-user');
+          SELECT * FROM public.admin_create_game('11111111-1111-4111-8111-111111111111', 'ci-test-game', 'CI Test Game', 'Test', 96.50, 'ci-game');
+          SELECT * FROM public.admin_update_game_status('11111111-1111-4111-8111-111111111111', (SELECT id FROM public.games WHERE slug = 'ci-test-game'), 'available', 'ci-game-status');
+          SELECT * FROM public.admin_update_platform_setting('11111111-1111-4111-8111-111111111111', 'maintenance_mode', 'true'::jsonb, 'ci-setting');
+          RESET ROLE;
+          DO $
+          DECLARE current_balance bigint;
+          BEGIN
+            SELECT balance INTO current_balance FROM public.demo_credit_accounts WHERE user_id = '22222222-2222-4222-8222-222222222222';
+            IF current_balance <> 450 THEN RAISE EXCEPTION 'credit ledger balance test failed: %', current_balance; END IF;
+            IF (SELECT count(*) FROM public.credit_ledger WHERE user_id = '22222222-2222-4222-8222-222222222222') <> 2 THEN
+              RAISE EXCEPTION 'credit ledger entries missing';
+            END IF;
+            IF (SELECT status FROM public.demo_users WHERE id = '22222222-2222-4222-8222-222222222222') <> 'review' THEN
+              RAISE EXCEPTION 'demo user status update failed';
+            END IF;
+            IF (SELECT status FROM public.games WHERE slug = 'ci-test-game') <> 'available' THEN
+              RAISE EXCEPTION 'game status update failed';
+            END IF;
+            IF (SELECT value FROM public.platform_settings WHERE setting_key = 'maintenance_mode') <> 'true'::jsonb THEN
+              RAISE EXCEPTION 'platform settings update failed';
+            END IF;
+          END $;
+          SQL
       - name: Build application
         run: npm run build
