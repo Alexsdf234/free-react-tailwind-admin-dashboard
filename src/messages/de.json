@@ -13,7 +13,7 @@
   },
   "sidebar": {
     "groups": {
-      "menu": "Menü",
+      "menu": "PANTHER-BETRIEB",
       "support": "Support",
       "others": "Weitere"
     },
@@ -22,7 +22,7 @@
       "pro": "pro"
     },
     "items": {
-      "dashboard": "Dashboard",
+      "dashboard": "Übersicht",
       "ecommerceHome": "E-Commerce",
       "analytics": "Analytik",
       "marketing": "Marketing",
@@ -129,7 +129,12 @@
       "variants02": "Varianten 02",
       "variants03": "Varianten 03",
       "variants04": "Varianten 04",
-      "variants05": "Varianten 05"
+      "variants05": "Varianten 05",
+      "pantherUsers": "Benutzer",
+      "pantherGames": "Spiele",
+      "pantherSessions": "Sitzungen",
+      "pantherAudit": "Prüfprotokoll",
+      "pantherSettings": "Einstellungen"
     },
     "widget": {
       "title": "#1 Tailwind CSS Dashboard",
