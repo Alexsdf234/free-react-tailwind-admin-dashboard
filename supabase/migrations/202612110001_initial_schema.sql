@@ -35,7 +35,7 @@ create table if not exists public.credit_ledger (
   user_id uuid not null references public.demo_users(id) on delete restrict,
   actor_admin_id uuid not null references public.admin_users(id) on delete restrict,
   entry_type text not null check (entry_type in ('grant', 'revoke')),
-  amount bigint not null check (amount <> 0),
+  amount bigint not null check ((entry_type = 'grant' and amount > 0) or (entry_type = 'revoke' and amount < 0)),
   balance_after bigint not null check (balance_after >= 0),
   reason text not null check (length(trim(reason)) between 5 and 500),
   request_id uuid not null unique,
@@ -104,6 +104,13 @@ alter table public.games enable row level security;
 alter table public.game_sessions enable row level security;
 alter table public.admin_audit_logs enable row level security;
 alter table public.platform_settings enable row level security;
+
+-- The API service role may read through PostgREST; browser roles receive no table grants.
+revoke all on all tables in schema public from anon, authenticated;
+grant usage on schema public to service_role;
+grant select on all tables in schema public to service_role;
+alter default privileges for role postgres in schema public
+  grant select on tables to service_role;
 
 -- Immutable financial-style ledger: corrections are compensating entries, never edits/deletes.
 create or replace function public.prevent_credit_ledger_mutation()
