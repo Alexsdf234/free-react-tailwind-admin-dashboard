@@ -513,7 +513,7 @@ function handle(req, res) {
       "Access-Control-Allow-Origin": WEB_ORIGIN,
       "Access-Control-Allow-Credentials": "true",
       "Access-Control-Allow-Methods": "GET,POST,PATCH,OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, Idempotency-Key",
       "Vary": "Origin",
     });
     return res.end();
