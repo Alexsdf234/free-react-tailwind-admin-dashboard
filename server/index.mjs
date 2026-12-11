@@ -316,18 +316,31 @@ async function route(req, res) {
 
   if (path === "/api/users" && method === "GET") {
     requirePermission(session, "users:read");
+    const requestedPage = Number.parseInt(url.searchParams.get("page") || "1", 10);
+    const page = Number.isFinite(requestedPage) ? Math.min(100000, Math.max(1, requestedPage)) : 1;
+    const perPage = 50;
     const params = new URLSearchParams({
       select: "id,display_name,email,status,created_at,demo_credit_accounts(balance)",
       order: "created_at.desc",
-      limit: "200",
+      limit: String(perPage),
+      offset: String((page - 1) * perPage),
     });
-    const result = await upstream(`/rest/v1/demo_users?${params}`, { serviceRole: true });
-    const search = (url.searchParams.get("search") || "").trim().toLowerCase();
     const status = url.searchParams.get("status") || "all";
-    let users = result.data || [];
-    if (search) users = users.filter((u) => [u.display_name, u.email, u.id].some((v) => String(v).toLowerCase().includes(search)));
-    if (["active", "review", "suspended"].includes(status)) users = users.filter((u) => u.status === status);
-    return sendJson(res, 200, { users, request_id: id });
+    if (["active", "review", "suspended"].includes(status)) params.set("status", `eq.${status}`);
+    const search = (url.searchParams.get("search") || "").trim().slice(0, 100);
+    if (search) {
+      const escaped = search.replace(/[\\\\,*()]/g, (character) => `\\\\${character}`);
+      if (validUuid(search)) {
+        params.set("or", `(id.eq.${search},display_name.ilike.*${escaped}*,email.ilike.*${escaped}*)`);
+      } else {
+        params.set("or", `(display_name.ilike.*${escaped}*,email.ilike.*${escaped}*)`);
+      }
+    }
+    const result = await upstream(`/rest/v1/demo_users?${params}`, { serviceRole: true, prefer: "count=exact" });
+    const contentRange = result.headers.get("content-range") || "";
+    const parsedTotal = Number(contentRange.split("/").at(-1));
+    const total = Number.isFinite(parsedTotal) ? parsedTotal : 0;
+    return sendJson(res, 200, { users: result.data || [], total, page, per_page: perPage, request_id: id });
   }
 
   if (path === "/api/users" && method === "POST") {
