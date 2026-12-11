@@ -125,8 +125,8 @@ async function upstream(path, { method = "GET", body, accessToken, serviceRole =
     }
     if (!response.ok) {
       const message = typeof data?.message === "string" ? data.message : "Upstream request failed";
-      throw new ApiError(response.status === 401 ? 401 : response.status === 403 ? 403 : 502,
-        message, "upstream_error");
+      const mappedStatus = response.status === 401 ? 401 : response.status === 403 ? 403 : response.status === 404 ? 404 : response.status === 409 ? 409 : response.status === 400 || response.status === 422 ? 400 : 502;
+      throw new ApiError(mappedStatus, message, "upstream_error");
     }
     return { data, headers: response.headers, status: response.status };
   } catch (error) {
@@ -188,7 +188,12 @@ async function resolveAdmin(req, res) {
     res.setHeader("Set-Cookie", clearSessionCookies());
     throw new ApiError(401, "Please sign in again", "not_authenticated");
   }
-  const admin = await findAdmin(userResult.data.id);
+  let admin;
+  try { admin = await findAdmin(userResult.data.id); }
+  catch (error) {
+    if (error instanceof ApiError && error.status === 403) res.setHeader("Set-Cookie", clearSessionCookies());
+    throw error;
+  }
   return { authUser: userResult.data, admin, accessToken };
 }
 
@@ -369,6 +374,10 @@ async function route(req, res) {
     }
     if (typeof body.reason !== "string" || body.reason.trim().length < 5 || body.reason.length > 500) {
       throw new ApiError(400, "A reason of at least five characters is required", "reason_required");
+    }
+    const confirmationSetting = await upstream("/rest/v1/platform_settings?setting_key=eq.confirm_sensitive_actions&select=value&limit=1", { serviceRole: true });
+    if (confirmationSetting.data?.[0]?.value === true && body.confirmation !== true) {
+      throw new ApiError(400, "Confirm this virtual-credit adjustment before submitting", "confirmation_required");
     }
     const result = await callRpc("admin_adjust_demo_credits", {
       p_actor_auth_user_id: session.authUser.id,
