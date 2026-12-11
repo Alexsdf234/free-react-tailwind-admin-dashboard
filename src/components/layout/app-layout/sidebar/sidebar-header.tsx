@@ -6,34 +6,12 @@ interface AppSidebarHeaderProps {
   showContent: boolean;
 }
 
-export default function AppSidebarHeader({
-  showContent,
-}: AppSidebarHeaderProps) {
+export default function AppSidebarHeader({ showContent }: AppSidebarHeaderProps) {
   return (
-    <SidebarHeader className="px-5 pt-5 pb-8">
-      <Link
-        to="/"
-        className={cn(
-          "flex items-center",
-          !showContent ? "justify-center" : "justify-start",
-        )}
-      >
-        {showContent ? (
-          <>
-            <img
-              className="h-10 w-37.5 dark:hidden"
-              src="/images/logo/logo.svg"
-              alt="Logo"
-            />
-            <img
-              className="hidden h-10 w-37.5 dark:block"
-              src="/images/logo/logo-dark.svg"
-              alt="Logo"
-            />
-          </>
-        ) : (
-          <img src="/images/logo/logo-icon.svg" alt="Logo" className="size-8" />
-        )}
+    <SidebarHeader className="px-4 pb-7 pt-5">
+      <Link to="/" aria-label="PANTHER CASINO, inicio" className={cn("flex items-center gap-3", !showContent && "justify-center")}>
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/10 text-lg font-black text-amber-400">P</span>
+        {showContent && <span className="min-w-0"><span className="block text-sm font-extrabold tracking-[0.16em] text-gray-950 dark:text-white">PANTHER</span><span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.28em] text-amber-600 dark:text-amber-400">Casino admin</span></span>}
       </Link>
     </SidebarHeader>
   );
