@@ -249,10 +249,97 @@ $$;
 
 revoke all on function public.admin_adjust_demo_credits(uuid, uuid, text, bigint, text, text) from public, anon, authenticated;
 revoke all on function public.admin_update_demo_user_status(uuid, uuid, text, text, text) from public, anon, authenticated;
-revoke all on function public.admin_update_game_status(uuid, uuid, text) from public, anon, authenticated;
+revoke all on function public.admin_update_game_status(uuid, uuid, text, text) from public, anon, authenticated;
 grant execute on function public.admin_adjust_demo_credits(uuid, uuid, text, bigint, text, text) to service_role;
 grant execute on function public.admin_update_demo_user_status(uuid, uuid, text, text, text) to service_role;
-grant execute on function public.admin_update_game_status(uuid, uuid, text) to service_role;
+grant execute on function public.admin_update_game_status(uuid, uuid, text, text) to service_role;
 
 comment on table public.credit_ledger is 'Append-only ledger for non-monetary demonstration credits. No deposits or withdrawals.';
 comment on table public.admin_audit_logs is 'Server-side administrative audit trail. Never accept audit events directly from the browser.';
+
+-- Administrative audit records are append-only too.
+drop trigger if exists admin_audit_logs_immutable on public.admin_audit_logs;
+create trigger admin_audit_logs_immutable
+before update or delete on public.admin_audit_logs
+for each row execute function public.prevent_credit_ledger_mutation();
+
+create or replace function public.admin_create_demo_user(
+  p_actor_auth_user_id uuid,
+  p_display_name text,
+  p_email text,
+  p_request_id text default null
+)
+returns public.demo_users
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_admin public.admin_users%rowtype;
+  v_user public.demo_users%rowtype;
+begin
+  select * into v_admin from public.admin_users
+  where auth_user_id = p_actor_auth_user_id and is_active = true
+  for share;
+  if not found or v_admin.role not in ('owner', 'admin', 'operator') then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  if p_display_name is null or length(trim(p_display_name)) < 2 or length(trim(p_display_name)) > 100
+     or p_email is null or length(trim(p_email)) > 254 or p_email !~* '^[A-Z0-9._%+ -]+@[A-Z0-9.-]+\.[A-Z]{2,}$' then
+    raise exception 'invalid_demo_user' using errcode = '22023';
+  end if;
+  insert into public.demo_users(display_name, email)
+  values (trim(p_display_name), lower(trim(p_email)))
+  returning * into v_user;
+  insert into public.demo_credit_accounts(user_id, balance) values (v_user.id, 0);
+  insert into public.admin_audit_logs(actor_admin_id, action, resource_type, resource_id, metadata, request_id)
+  values (v_admin.id, 'demo_user_created', 'demo_user', v_user.id::text,
+          jsonb_build_object('email', v_user.email), p_request_id);
+  return v_user;
+end;
+$$;
+
+create or replace function public.admin_update_platform_setting(
+  p_actor_auth_user_id uuid,
+  p_setting_key text,
+  p_value jsonb,
+  p_request_id text default null
+)
+returns public.platform_settings
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_admin public.admin_users%rowtype;
+  v_setting public.platform_settings%rowtype;
+begin
+  select * into v_admin from public.admin_users
+  where auth_user_id = p_actor_auth_user_id and is_active = true
+  for share;
+  if not found or v_admin.role not in ('owner', 'admin') then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  if p_setting_key not in ('maintenance_mode', 'require_admin_mfa', 'demo_banner')
+     or p_value is null then
+    raise exception 'invalid_platform_setting' using errcode = '22023';
+  end if;
+  if jsonb_typeof(p_value) <> 'boolean' then
+    raise exception 'setting_value_must_be_boolean' using errcode = '22023';
+  end if;
+  insert into public.platform_settings(setting_key, value, updated_by, updated_at)
+  values (p_setting_key, p_value, v_admin.id, now())
+  on conflict (setting_key) do update
+    set value = excluded.value, updated_by = excluded.updated_by, updated_at = now()
+  returning * into v_setting;
+  insert into public.admin_audit_logs(actor_admin_id, action, resource_type, resource_id, metadata, request_id)
+  values (v_admin.id, 'platform_setting_changed', 'setting', p_setting_key,
+          jsonb_build_object('value', p_value), p_request_id);
+  return v_setting;
+end;
+$$;
+
+revoke all on function public.admin_create_demo_user(uuid, text, text, text) from public, anon, authenticated;
+revoke all on function public.admin_update_platform_setting(uuid, text, jsonb, text) from public, anon, authenticated;
+grant execute on function public.admin_create_demo_user(uuid, text, text, text) to service_role;
+grant execute on function public.admin_update_platform_setting(uuid, text, jsonb, text) to service_role;
