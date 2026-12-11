@@ -139,7 +139,7 @@ async function authRequest(path, body, accessToken) {
   const headers = { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" };
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   const response = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
-    method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
+    method: path === "user" ? "GET" : "POST", headers, body: path === "user" ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(15000),
   });
   const text = await response.text();
   let data = {};
