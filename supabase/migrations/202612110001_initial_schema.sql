@@ -182,7 +182,7 @@ begin
   if not found then raise exception 'user_not_found' using errcode = 'P0002'; end if;
 
   insert into public.demo_credit_accounts(user_id, balance)
-  values (p_user_id, 0) on conflict (user_id) do nothing;
+  values (p_user_id, 0) on conflict on constraint demo_credit_accounts_pkey do nothing;
   select a.balance into v_balance
   from public.demo_credit_accounts a where a.user_id = p_user_id for update;
 
