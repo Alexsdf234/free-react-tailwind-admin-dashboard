@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { PageMeta } from "@/components/shared/page-meta";
 import { apiRequest, type AdminSessionResponse } from "@/lib/panther-api";
 
