@@ -83,12 +83,16 @@ jobs:
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/panther_test
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612110001_initial_schema.sql
+      - name: Validate administrator-management migration
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/panther_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/202612110002_admin_staff_management.sql
       - name: Test transactional admin database functions
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/panther_test
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          INSERT INTO auth.users (id) VALUES ('11111111-1111-4111-8111-111111111111');
+          INSERT INTO auth.users (id) VALUES ('11111111-1111-4111-8111-111111111111'), ('55555555-5555-4555-8555-555555555555');
           INSERT INTO public.admin_users (auth_user_id, email, display_name, role)
           VALUES ('11111111-1111-4111-8111-111111111111', 'owner@example.test', 'CI Owner', 'owner');
           INSERT INTO public.demo_users (id, display_name, email)
@@ -99,11 +103,32 @@ jobs:
           SELECT * FROM public.admin_adjust_demo_credits('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'grant', 500, 'CI ledger grant test', '33333333-3333-4333-8333-333333333333');
 
           SELECT * FROM public.admin_adjust_demo_credits('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'revoke', 50, 'CI ledger revoke test', '44444444-4444-4444-8444-444444444444');
+          SELECT * FROM public.admin_create_admin('11111111-1111-4111-8111-111111111111', '55555555-5555-4555-8555-555555555555', 'operator@example.test', 'CI Operator', 'operator', 'ci-admin-invite');
+          SELECT * FROM public.admin_update_admin_access('11111111-1111-4111-8111-111111111111', (SELECT id FROM public.admin_users WHERE auth_user_id = '55555555-5555-4555-8555-555555555555'), 'auditor', true, 'CI admin role test', 'ci-admin-role');
           SELECT * FROM public.admin_update_demo_user_status('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'review', 'CI status test', 'ci-status');
           SELECT * FROM public.admin_create_demo_user('11111111-1111-4111-8111-111111111111', 'Second CI User', 'second-demo@example.test', 'ci-user');
           SELECT * FROM public.admin_create_game('11111111-1111-4111-8111-111111111111', 'ci-test-game', 'CI Test Game', 'Test', 96.50, 'ci-game');
           SELECT * FROM public.admin_update_game_status('11111111-1111-4111-8111-111111111111', (SELECT id FROM public.games WHERE slug = 'ci-test-game'), 'available', 'ci-game-status');
           SELECT * FROM public.admin_update_platform_setting('11111111-1111-4111-8111-111111111111', 'maintenance_mode', 'true'::jsonb, 'ci-setting');
+          DO $panther$
+          BEGIN
+            BEGIN
+              PERFORM public.admin_update_admin_access('11111111-1111-4111-8111-111111111111',
+                (SELECT id FROM public.admin_users WHERE auth_user_id = '11111111-1111-4111-8111-111111111111'),
+                'admin', false, 'self access test', 'ci-self-admin');
+              RAISE EXCEPTION 'owner self-modification should have been blocked';
+            EXCEPTION WHEN invalid_parameter_value THEN
+              NULL;
+            END;
+            BEGIN
+              PERFORM public.admin_update_admin_access('55555555-5555-4555-8555-555555555555',
+                (SELECT id FROM public.admin_users WHERE auth_user_id = '11111111-1111-4111-8111-111111111111'),
+                'admin', true, 'operator privilege test', 'ci-operator-denied');
+              RAISE EXCEPTION 'operator privilege escalation should have been blocked';
+            EXCEPTION WHEN insufficient_privilege THEN
+              NULL;
+            END;
+          END $panther$;
           RESET ROLE;
           DO $panther$
           DECLARE current_balance bigint;
@@ -118,6 +143,9 @@ jobs:
             END IF;
             IF (SELECT status FROM public.games WHERE slug = 'ci-test-game') <> 'available' THEN
               RAISE EXCEPTION 'game status update failed';
+            END IF;
+            IF (SELECT role FROM public.admin_users WHERE auth_user_id = '55555555-5555-4555-8555-555555555555') <> 'auditor' THEN
+              RAISE EXCEPTION 'admin role update failed';
             END IF;
             IF (SELECT value FROM public.platform_settings WHERE setting_key = 'maintenance_mode') <> 'true'::jsonb THEN
               RAISE EXCEPTION 'platform settings update failed';
