@@ -20,6 +20,7 @@ Panel administrativo de PANTHER CASINO. La rama `panther-casino-admin` contiene 
 - Sesiones y auditoría del servidor.
 - Configuración de mantenimiento y confirmación de acciones sensibles.
 - Equipo administrativo: invitaciones, roles y activación/desactivación, solo por el propietario.
+- PWA instalable en Android/escritorio; el service worker almacena solo recursos estáticos y nunca cachea API ni páginas autenticadas.
 
 ## Instalación
 
@@ -51,6 +52,8 @@ npm run lint
 ```
 
 GitHub Actions valida sintaxis, migraciones y funciones transaccionales en PostgreSQL efímero, además de la compilación de frontend.
+
+La PWA requiere HTTPS (o localhost) para instalarse. La aplicación nativa iOS/Android con Capacitor todavía no está empaquetada.
 
 ## Seguridad y alcance
 
