@@ -44,11 +44,9 @@ export default function UserDropdown() {
   return (
     <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
       <DropdownMenuTrigger className="dropdown-toggle flex items-center text-gray-700 dark:text-gray-400">
-        <span className="me-3 h-11 w-11 overflow-hidden rounded-lg">
-          <img src="/images/user/owner.png" alt="User" className="size-11" />
-        </span>
+        <span className="me-3 flex h-11 w-11 items-center justify-center rounded-lg border border-amber-400/30 bg-amber-400/10 text-sm font-black text-amber-500">P</span>
 
-        <span className="me-1 block text-sm font-medium">Musharof</span>
+        <span className="me-1 block text-sm font-medium">Administrador</span>
 
         <ChevronDownIcon
           className={cn(
@@ -61,21 +59,21 @@ export default function UserDropdown() {
       <DropdownMenuContent align="end" sideOffset={12} className="w-65 p-3">
         <div className="px-3 py-2">
           <span className="block text-sm font-medium text-gray-700 dark:text-gray-400">
-            Musharof Chowdhury
+            Administrador PANTHER
           </span>
           <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">
-            randomuser@pimjo.com
+            Cuenta interna de demostración
           </span>
         </div>
 
         <DropdownMenuSeparator />
 
-        <DropdownMenuItem render={<Link to="/profile" />}>
+        <DropdownMenuItem render={<Link to="/settings" />}>
           <UserCircleIcon className="size-6" />
           {t("editProfile")}
         </DropdownMenuItem>
 
-        <DropdownMenuItem render={<Link to="/profile" />}>
+        <DropdownMenuItem render={<Link to="/audit" />}>
           <GearIcon className="size-6" />
           {t("accountSettings")}
         </DropdownMenuItem>
