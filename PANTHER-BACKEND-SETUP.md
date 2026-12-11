@@ -91,12 +91,19 @@ Activa además MFA desde el proveedor de identidad para todas las cuentas de adm
 - `GET /api/sessions`, `GET /api/audit`.
 - `GET /api/settings`, `PATCH /api/settings/:key`.
 
-La API limita la edición de créditos a créditos de demostración, exige una razón y un monto entero acotado. No existen rutas de depósito, retiro, métodos de pago ni apuestas con dinero real.
+La API limita la edición de créditos a créditos de demostración, exige una razón y un monto entero acotado, y requiere una cabecera `Idempotency-Key` UUID. La base de datos garantiza que un reintento de la misma operación no vuelva a aplicar el ajuste. El panel consulta los datos en el servidor; la lista de usuarios usa búsqueda, filtros y páginas de 50 registros. No existen rutas de depósito, retiro, métodos de pago ni apuestas con dinero real.
 
-## Límites pendientes antes de producción
+## Estado actual y tareas manuales pendientes
 
-- Conectar las pantallas React a estos endpoints y eliminar los datos locales de ejemplo.
-- Completar revisión de seguridad, MFA obligatorio, alertas, copias de seguridad y pruebas end-to-end.
-- Configurar limitación de acceso y protección contra abuso en la infraestructura.
-- Ejecutar pruebas de concurrencia del libro mayor y revisar la migración en un proyecto Supabase de staging.
-- Revisar la normativa y obtener las autorizaciones correspondientes antes de cualquier operación de juego con dinero real.
+El panel ya consulta la API para usuarios, juegos, sesiones, auditoría, configuración y resumen. Los cambios administrativos pasan por el backend y las funciones transaccionales de PostgreSQL. GitHub Actions comprueba sintaxis del servidor, aplica la migración en PostgreSQL de prueba, prueba las funciones de administración y compila el frontend.
+
+La conexión con un proyecto Supabase real todavía debe configurarse manualmente:
+
+1. Crear el proyecto y ejecutar la migración SQL.
+2. Crear tu usuario desde Authentication → Users y asignarle el rol `owner` con la sentencia SQL anterior.
+3. Colocar las claves en el gestor de secretos del servidor (o en `.env` local), nunca en el repositorio ni en React.
+4. Iniciar `npm run api` y `npm run dev` localmente, o desplegar el backend y la web en una topología HTTPS del mismo sitio.
+
+Antes de producción todavía se requiere MFA obligatorio, revisión externa de seguridad, pruebas end-to-end y de concurrencia, límites y alertas en la infraestructura, copias de seguridad, recuperación ante incidentes y revisión legal/regulatoria. La clave service-role no debe compartirse ni copiarse en mensajes.
+
+No hay IA administradora. La creación, suspensión, ajustes de créditos, publicación de juegos y configuración son acciones humanas con permisos. Los créditos siguen siendo ficticios y sin valor monetario.
