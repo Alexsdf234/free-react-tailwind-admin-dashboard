@@ -134,7 +134,8 @@
       "pantherGames": "Games",
       "pantherSessions": "Sessions",
       "pantherAudit": "Audit log",
-      "pantherSettings": "Settings"
+      "pantherSettings": "Settings",
+      "pantherAdmins": "Administrators"
     },
     "widget": {
       "title": "#1 Tailwind CSS Dashboard",
