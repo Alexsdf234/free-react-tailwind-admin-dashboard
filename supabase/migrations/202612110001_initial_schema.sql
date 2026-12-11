@@ -147,7 +147,7 @@ begin
   if not found or v_admin.role not in ('owner', 'admin', 'operator') then
     raise exception 'not_authorized' using errcode = '42501';
   end if;
-  if p_direction not in ('grant', 'revoke') or p_amount is null or p_amount < 1 or p_amount > 1000000 then
+  if p_direction is null or p_direction not in ('grant', 'revoke') or p_amount is null or p_amount < 1 or p_amount > 1000000 then
     raise exception 'invalid_credit_adjustment' using errcode = '22023';
   end if;
   if p_reason is null or length(trim(p_reason)) < 5 or length(trim(p_reason)) > 500 then
@@ -217,7 +217,7 @@ begin
   if not found or v_admin.role not in ('owner', 'admin', 'operator') then
     raise exception 'not_authorized' using errcode = '42501';
   end if;
-  if p_status not in ('active', 'review', 'suspended') then
+  if p_status is null or p_status not in ('active', 'review', 'suspended') then
     raise exception 'invalid_user_status' using errcode = '22023';
   end if;
   update public.demo_users set status = p_status, updated_at = now()
@@ -251,7 +251,7 @@ begin
   if not found or v_admin.role not in ('owner', 'admin') then
     raise exception 'not_authorized' using errcode = '42501';
   end if;
-  if p_status not in ('available', 'paused', 'testing') then
+  if p_status is null or p_status not in ('available', 'paused', 'testing') then
     raise exception 'invalid_game_status' using errcode = '22023';
   end if;
   update public.games set status = p_status, updated_at = now()
@@ -337,7 +337,7 @@ begin
   if not found or v_admin.role not in ('owner', 'admin') then
     raise exception 'not_authorized' using errcode = '42501';
   end if;
-  if p_setting_key not in ('maintenance_mode', 'confirm_sensitive_actions', 'demo_banner')
+  if p_setting_key is null or p_setting_key not in ('maintenance_mode', 'confirm_sensitive_actions', 'demo_banner')
      or p_value is null then
     raise exception 'invalid_platform_setting' using errcode = '22023';
   end if;
