@@ -74,7 +74,6 @@ jobs:
 
           SELECT * FROM public.admin_adjust_demo_credits('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'grant', 500, 'CI ledger grant test', '33333333-3333-4333-8333-333333333333');
 
-          SELECT * FROM public.admin_adjust_demo_credits('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'grant', 500, 'CI ledger grant test', '33333333-3333-4333-8333-333333333333');
           SELECT * FROM public.admin_adjust_demo_credits('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'revoke', 50, 'CI ledger revoke test', '44444444-4444-4444-8444-444444444444');
           SELECT * FROM public.admin_update_demo_user_status('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'review', 'CI status test', 'ci-status');
           SELECT * FROM public.admin_create_demo_user('11111111-1111-4111-8111-111111111111', 'Second CI User', 'second-demo@example.test', 'ci-user');
@@ -82,7 +81,7 @@ jobs:
           SELECT * FROM public.admin_update_game_status('11111111-1111-4111-8111-111111111111', (SELECT id FROM public.games WHERE slug = 'ci-test-game'), 'available', 'ci-game-status');
           SELECT * FROM public.admin_update_platform_setting('11111111-1111-4111-8111-111111111111', 'maintenance_mode', 'true'::jsonb, 'ci-setting');
           RESET ROLE;
-          DO $
+          DO $panther$
           DECLARE current_balance bigint;
           BEGIN
             SELECT balance INTO current_balance FROM public.demo_credit_accounts WHERE user_id = '22222222-2222-4222-8222-222222222222';
@@ -99,7 +98,7 @@ jobs:
             IF (SELECT value FROM public.platform_settings WHERE setting_key = 'maintenance_mode') <> 'true'::jsonb THEN
               RAISE EXCEPTION 'platform settings update failed';
             END IF;
-          END $;
+          END $panther$;
           SQL
       - name: Build application
         run: npm run build
