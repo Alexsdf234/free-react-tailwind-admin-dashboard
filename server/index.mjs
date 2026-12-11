@@ -366,7 +366,7 @@ async function route(req, res) {
     }
   }
 
-  const adminAccessMatch = path.match(/^\\/api\\/admins\\/([^/]+)$/);
+  const adminAccessMatch = path.match(/^\/api\/admins\/([^/]+)$/);
   if (adminAccessMatch && method === "PATCH") {
     requirePermission(session, "admins:write");
     if (!validUuid(adminAccessMatch[1])) throw new ApiError(400, "Invalid administrator identifier", "invalid_id");
