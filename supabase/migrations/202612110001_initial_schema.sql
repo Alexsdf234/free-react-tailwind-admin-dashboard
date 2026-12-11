@@ -82,6 +82,10 @@ create table if not exists public.platform_settings (
   updated_at timestamptz not null default now()
 );
 
+insert into public.platform_settings(setting_key, value)
+values ('maintenance_mode', 'false'::jsonb), ('confirm_sensitive_actions', 'true'::jsonb), ('demo_banner', 'true'::jsonb)
+on conflict (setting_key) do nothing;
+
 create index if not exists demo_users_created_idx on public.demo_users(created_at desc);
 create index if not exists demo_users_status_idx on public.demo_users(status);
 create index if not exists credit_ledger_user_created_idx on public.credit_ledger(user_id, created_at desc);
@@ -343,3 +347,45 @@ revoke all on function public.admin_create_demo_user(uuid, text, text, text) fro
 revoke all on function public.admin_update_platform_setting(uuid, text, jsonb, text) from public, anon, authenticated;
 grant execute on function public.admin_create_demo_user(uuid, text, text, text) to service_role;
 grant execute on function public.admin_update_platform_setting(uuid, text, jsonb, text) to service_role;
+
+create or replace function public.admin_create_game(
+  p_actor_auth_user_id uuid,
+  p_slug text,
+  p_name text,
+  p_category text,
+  p_rtp_percent numeric default null,
+  p_request_id text default null
+)
+returns public.games
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_admin public.admin_users%rowtype;
+  v_game public.games%rowtype;
+begin
+  select * into v_admin from public.admin_users
+  where auth_user_id = p_actor_auth_user_id and is_active = true
+  for share;
+  if not found or v_admin.role not in ('owner', 'admin') then
+    raise exception 'not_authorized' using errcode = '42501';
+  end if;
+  if p_slug is null or p_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' or length(p_slug) > 64
+     or p_name is null or length(trim(p_name)) < 2 or length(trim(p_name)) > 100
+     or p_category is null or length(trim(p_category)) < 2 or length(trim(p_category)) > 40
+     or (p_rtp_percent is not null and (p_rtp_percent <= 0 or p_rtp_percent > 100)) then
+    raise exception 'invalid_game' using errcode = '22023';
+  end if;
+  insert into public.games(slug, name, category, status, rtp_percent)
+  values (p_slug, trim(p_name), trim(p_category), 'paused', p_rtp_percent)
+  returning * into v_game;
+  insert into public.admin_audit_logs(actor_admin_id, action, resource_type, resource_id, metadata, request_id)
+  values (v_admin.id, 'game_created', 'game', v_game.id::text,
+          jsonb_build_object('slug', v_game.slug, 'status', v_game.status), p_request_id);
+  return v_game;
+end;
+$$;
+
+revoke all on function public.admin_create_game(uuid, text, text, text, numeric, text) from public, anon, authenticated;
+grant execute on function public.admin_create_game(uuid, text, text, text, numeric, text) to service_role;
