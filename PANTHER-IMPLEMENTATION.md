@@ -24,7 +24,7 @@ PANTHER es administrado exclusivamente por personas. No se utilizará IA para ge
 - Configuración de secretos en hosting.
 - Juego funcional, motor RNG, matchmaking o cliente de juego.
 - Pagos, depósitos, retiros, monedero monetario o apuestas con dinero real.
-- App móvil nativa/Capacitor.
+- App móvil nativa/Capacitor (pendiente de empaquetado).
 - Certificación de seguridad independiente o auditoría legal.
 
 ## Próximas fases
@@ -32,7 +32,8 @@ PANTHER es administrado exclusivamente por personas. No se utilizará IA para ge
 1. Configurar el proyecto Supabase y aplicar migraciones siguiendo [la guía de instalación](./docs/PANTHER-SETUP.md).
 2. Crear manualmente el propietario inicial en Supabase Auth y asignar el rol owner mediante SQL.
 3. Ejecutar API y frontend en local; probar login, roles, créditos demo, catálogo y auditoría.
-4. Desplegar API y frontend con HTTPS, reverse proxy, secretos del servidor, límites de red, copias de seguridad y monitorización.
+4. Desplegar API y frontend con HTTPS, reverse proxy, secretos del servidor, límites de red, copias de seguridad y monitorización; validar la instalación PWA en Android.
+5. Empaquetar la PWA con Capacitor para Android/iOS, configurar identificadores de app, permisos mínimos y firmas de distribución.
 5. Completar pruebas de seguridad, accesibilidad y operación antes de abrir la demo a usuarios externos.
 6. Mantener el proyecto sin dinero real. Cualquier cambio de alcance requiere autorización jurídica y regulatoria previa.
 
