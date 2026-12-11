@@ -9,6 +9,7 @@ type Session = { id: string; status: string; started_at: string; ended_at: strin
 type AuditEvent = { id: number; action: string; resource_type: string; resource_id: string | null; metadata: Record<string, unknown>; created_at: string; admin_users?: { display_name: string; email: string } | null };
 type Setting = { setting_key: string; value: boolean; updated_at: string };
 type CreditLedgerEntry = { id: number; entry_type: "grant" | "revoke"; amount: number; balance_after: number; reason: string; created_at: string; admin_users?: { display_name: string; email: string } | null };
+type DashboardMetrics = { users: number; active_sessions: number; games: number; audit_events: number; demo_only: boolean };
 type Notice = { kind: "success" | "error"; text: string } | null;
 
 const panel = "rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-gray-900";
@@ -49,6 +50,7 @@ export default function PantherAdminPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+  const [dashboard, setDashboard] = useState<DashboardMetrics | null>(null);
   const [users, setUsers] = useState<DemoUser[]>([]);
   const [usersTotal, setUsersTotal] = useState(0);
   const [usersPage, setUsersPage] = useState(1);
@@ -68,18 +70,22 @@ export default function PantherAdminPage() {
   const can = (permission: string) => permissions.includes(permission);
 
   const info: Record<string, { eyebrow: string; title: string; description: string }> = {
+    dashboard: { eyebrow: "Centro de control", title: "Resumen operativo", description: "Indicadores consultados directamente desde el backend de PANTHER. Todas las operaciones y decisiones son gestionadas por personas autorizadas." },
     users: { eyebrow: "Gestión de cuentas", title: "Usuarios", description: "Crea cuentas de demostración, consulta sus saldos ficticios y administra sus estados." },
     games: { eyebrow: "Catálogo y reglas", title: "Juegos", description: "Gestiona manualmente el catálogo y los estados de los juegos de demostración." },
     sessions: { eyebrow: "Actividad de plataforma", title: "Sesiones", description: "Consulta las sesiones registradas por el backend." },
     audit: { eyebrow: "Trazabilidad", title: "Auditoría", description: "Revisa las acciones administrativas registradas por PostgreSQL." },
     settings: { eyebrow: "Control de plataforma", title: "Configuración", description: "Administra manualmente las opciones operativas permitidas para esta instalación." },
   };
-  const heading = info[section] || info.users;
+  const heading = info[section] || info.dashboard;
 
   async function reload() {
     setLoading(true);
     try {
-      if (section === "users") {
+      if (section === "dashboard") {
+        const data = await apiRequest<DashboardMetrics>("/api/dashboard");
+        setDashboard(data);
+      } else if (section === "users") {
         const params = new URLSearchParams();
         if (search.trim()) params.set("search", search.trim());
         if (statusFilter !== "all") params.set("status", statusFilter);
@@ -246,14 +252,25 @@ export default function PantherAdminPage() {
         </div>
       </header>
       <nav aria-label="Navegación administrativa" className="flex gap-1 overflow-x-auto rounded-2xl border border-gray-200 bg-white p-1.5 shadow-sm dark:border-white/10 dark:bg-gray-900">
-        {[{to:"/",label:"Resumen"},{to:"/users",label:"Usuarios"},{to:"/games",label:"Juegos"},{to:"/sessions",label:"Sesiones"},{to:"/audit",label:"Auditoría"},{to:"/settings",label:"Configuración"}].map((item) => <Link key={item.to} to={item.to} className={`whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-semibold transition sm:px-4 sm:text-sm ${pathname === item.to ? "bg-gray-950 text-amber-300 dark:bg-amber-400 dark:text-gray-950" : "text-gray-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"}`}>{item.label}</Link>)}
+        {[{to:"/",label:"Resumen"},{to:"/users",label:"Usuarios"},{to:"/admins",label:"Administradores",permission:"admins:read"},{to:"/games",label:"Juegos"},{to:"/sessions",label:"Sesiones"},{to:"/audit",label:"Auditoría"},{to:"/settings",label:"Configuración"}].filter((item) => !("permission" in item) || can(item.permission)).map((item) => <Link key={item.to} to={item.to} className={`whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-semibold transition sm:px-4 sm:text-sm ${pathname === item.to ? "bg-gray-950 text-amber-300 dark:bg-amber-400 dark:text-gray-950" : "text-gray-500 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"}`}>{item.label}</Link>)}
       </nav>
 
-      {section !== "dashboard" && <Heading {...heading} />}
+      <Heading {...heading} />
       <DemoNotice />
       <NoticeBox notice={notice} />
 
       {loading ? <div className={`${panel} p-10 text-center text-sm text-gray-500`}>Consultando el backend...</div> : <>
+        {section === "dashboard" && dashboard && <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[{label:"Usuarios demo",value:dashboard.users,detail:"Cuentas ficticias registradas"},{label:"Sesiones activas",value:dashboard.active_sessions,detail:"Actividad registrada"},{label:"Juegos en catálogo",value:dashboard.games,detail:"Fichas configuradas"},{label:"Eventos de auditoría",value:dashboard.audit_events,detail:"Acciones administrativas"}].map((metric) => <article key={metric.label} className={`${panel} p-5`}><p className="text-xs font-medium text-gray-500">{metric.label}</p><p className="mt-3 text-3xl font-bold tabular-nums text-gray-950 dark:text-white">{number(metric.value)}</p><p className="mt-2 text-xs text-gray-400">{metric.detail}</p></article>)}
+          </div>
+          <section className={`${panel} p-5 sm:p-6`}>
+            <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-gray-900 dark:text-white">Control humano de la plataforma</h2><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">No hay IA con permisos de administración. Las acciones sensibles requieren una persona autenticada con el rol correspondiente.</p></div><span className="rounded-full border border-emerald-500/20 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">Administración manual</span></div>
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {[{to:"/users",title:"Gestionar usuarios",description:"Estados, créditos ficticios y trazabilidad."},{to:"/games",title:"Gestionar juegos",description:"Catálogo y disponibilidad manual."},{to:"/admins",title:"Equipo administrativo",description:"Invitaciones y permisos por rol."},{to:"/sessions",title:"Consultar sesiones",description:"Actividad de demostración."},{to:"/audit",title:"Revisar auditoría",description:"Historial de cambios administrativos."},{to:"/settings",title:"Configuración",description:"Mantenimiento y confirmaciones."}].map((item) => <Link key={item.to} to={item.to} className="rounded-xl border border-gray-100 p-4 transition hover:border-amber-400/50 hover:bg-amber-50/30 dark:border-white/10 dark:hover:bg-amber-400/5"><p className="text-sm font-semibold text-gray-900 dark:text-white">{item.title}</p><p className="mt-1 text-xs leading-5 text-gray-500">{item.description}</p></Link>)}
+            </div>
+          </section>
+        </>}
         {section === "users" && <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className={`${panel} p-4`}><p className="text-xs text-gray-500">Usuarios encontrados</p><p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white">{number(usersTotal)}</p></div>
