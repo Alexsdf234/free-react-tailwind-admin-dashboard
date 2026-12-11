@@ -38,6 +38,7 @@ create table if not exists public.credit_ledger (
   amount bigint not null check (amount <> 0),
   balance_after bigint not null check (balance_after >= 0),
   reason text not null check (length(trim(reason)) between 5 and 500),
+  request_id uuid not null unique,
   created_at timestamptz not null default now()
 );
 
@@ -126,7 +127,7 @@ create or replace function public.admin_adjust_demo_credits(
   p_direction text,
   p_amount bigint,
   p_reason text,
-  p_request_id text default null
+  p_request_id uuid
 )
 returns table(user_id uuid, balance bigint, ledger_entry_id bigint)
 language plpgsql
@@ -138,6 +139,7 @@ declare
   v_balance bigint;
   v_delta bigint;
   v_entry_id bigint;
+  v_existing public.credit_ledger%rowtype;
 begin
   select * into v_admin from public.admin_users
   where auth_user_id = p_actor_auth_user_id and is_active = true
@@ -151,6 +153,17 @@ begin
   if p_reason is null or length(trim(p_reason)) < 5 or length(trim(p_reason)) > 500 then
     raise exception 'reason_required' using errcode = '22023';
   end if;
+  if p_request_id is null then raise exception 'idempotency_key_required' using errcode = '22023'; end if;
+  v_delta := case when p_direction = 'grant' then p_amount else -p_amount end;
+  select * into v_existing from public.credit_ledger where request_id = p_request_id;
+  if found then
+    if v_existing.user_id <> p_user_id or v_existing.entry_type <> p_direction
+       or v_existing.amount <> v_delta or v_existing.reason <> trim(p_reason) then
+      raise exception 'idempotency_key_reused_with_different_payload' using errcode = '22023';
+    end if;
+    return query select v_existing.user_id, v_existing.balance_after, v_existing.id;
+    return;
+  end if;
   perform 1 from public.demo_users where id = p_user_id for update;
   if not found then raise exception 'user_not_found' using errcode = 'P0002'; end if;
 
@@ -159,7 +172,6 @@ begin
   select a.balance into v_balance
   from public.demo_credit_accounts a where a.user_id = p_user_id for update;
 
-  v_delta := case when p_direction = 'grant' then p_amount else -p_amount end;
   if v_balance + v_delta < 0 then
     raise exception 'insufficient_demo_credit_balance' using errcode = '22023';
   end if;
@@ -169,14 +181,14 @@ begin
     where a.user_id = p_user_id
     returning a.balance into v_balance;
 
-  insert into public.credit_ledger(user_id, actor_admin_id, entry_type, amount, balance_after, reason)
-  values (p_user_id, v_admin.id, p_direction, v_delta, v_balance, trim(p_reason))
+  insert into public.credit_ledger(user_id, actor_admin_id, entry_type, amount, balance_after, reason, request_id)
+  values (p_user_id, v_admin.id, p_direction, v_delta, v_balance, trim(p_reason), p_request_id)
   returning id into v_entry_id;
 
   insert into public.admin_audit_logs(actor_admin_id, action, resource_type, resource_id, metadata, request_id)
   values (v_admin.id, 'demo_credit_' || p_direction, 'demo_user', p_user_id::text,
           jsonb_build_object('amount', p_amount, 'balance_after', v_balance, 'reason', trim(p_reason)),
-          p_request_id);
+          p_request_id::text);
 
   return query select p_user_id, v_balance, v_entry_id;
 end;
@@ -251,7 +263,7 @@ begin
 end;
 $$;
 
-revoke all on function public.admin_adjust_demo_credits(uuid, uuid, text, bigint, text, text) from public, anon, authenticated;
+revoke all on function public.admin_adjust_demo_credits(uuid, uuid, text, bigint, text, uuid) from public, anon, authenticated;
 revoke all on function public.admin_update_demo_user_status(uuid, uuid, text, text, text) from public, anon, authenticated;
 revoke all on function public.admin_update_game_status(uuid, uuid, text, text) from public, anon, authenticated;
 grant execute on function public.admin_adjust_demo_credits(uuid, uuid, text, bigint, text, text) to service_role;
