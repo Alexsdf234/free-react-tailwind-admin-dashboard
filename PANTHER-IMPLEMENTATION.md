@@ -1,48 +1,41 @@
-# PANTHER CASINO — estado del proyecto
+# PANTHER CASINO — estado de implementación
 
-Este branch contiene el primer MVP visual del panel administrativo de PANTHER CASINO.
+## Decisión de producto
 
-## Ejecutar en desarrollo
+PANTHER es administrado exclusivamente por personas. No se utilizará IA para gestionar cuentas, conceder créditos, cambiar juegos, establecer reglas, modificar configuraciones ni tomar decisiones operativas. El propietario controla manualmente al equipo administrativo y sus permisos.
 
-Requisitos: Node.js 22 y npm.
+## Implementado en esta rama
 
-```bash
-npm ci
-npm run dev
-```
+- Panel React/TypeScript con marca PANTHER y navegación de administración.
+- API Node.js con login Supabase Auth, cookies HttpOnly, renovación de sesión, logout, validación de origen y permisos por rol.
+- Roles humanos: owner, admin, operator y auditor.
+- PostgreSQL/Supabase con migraciones para administradores, usuarios de demostración, cuentas de créditos, libro mayor, catálogo, sesiones, auditoría y configuración.
+- Alta y suspensión/reactivación manual de usuarios demo.
+- Ajustes de créditos ficticios con motivo, confirmación, transacciones e idempotencia.
+- Gestión manual del catálogo y estado de juegos.
+- Consulta de sesiones, auditoría y ajustes de mantenimiento.
+- Invitaciones y control de acceso administrativo por el propietario.
+- CI que valida sintaxis de API, migraciones y funciones de base de datos y compila el frontend.
 
-Verificación de producción:
+## No implementado
 
-```bash
-npm run build
-```
+- Despliegue de Supabase, frontend o API.
+- Aprovisionamiento real del primer propietario.
+- Configuración de secretos en hosting.
+- Juego funcional, motor RNG, matchmaking o cliente de juego.
+- Pagos, depósitos, retiros, monedero monetario o apuestas con dinero real.
+- App móvil nativa/Capacitor.
+- Certificación de seguridad independiente o auditoría legal.
 
-## Módulos incluidos
+## Próximas fases
 
-- Resumen operativo con indicadores de ejemplo.
-- Usuarios: búsqueda, filtro de estado y acciones locales de suspensión/reactivación.
-- Juegos: catálogo, estado de disponibilidad y RTP informativo de muestra.
-- Sesiones: listado y filtro de actividad simulada.
-- Auditoría: eventos ficticios para definir la futura trazabilidad.
-- Configuración: controles locales de demostración.
-- Navegación y marca PANTHER en español, inglés, alemán y árabe.
-- Workflow de GitHub Actions para comprobar typecheck y build.
+1. Configurar el proyecto Supabase y aplicar migraciones siguiendo [la guía de instalación](./docs/PANTHER-SETUP.md).
+2. Crear manualmente el propietario inicial en Supabase Auth y asignar el rol owner mediante SQL.
+3. Ejecutar API y frontend en local; probar login, roles, créditos demo, catálogo y auditoría.
+4. Desplegar API y frontend con HTTPS, reverse proxy, secretos del servidor, límites de red, copias de seguridad y monitorización.
+5. Completar pruebas de seguridad, accesibilidad y operación antes de abrir la demo a usuarios externos.
+6. Mantener el proyecto sin dinero real. Cualquier cambio de alcance requiere autorización jurídica y regulatoria previa.
 
-## Límite importante del MVP
+## Rama
 
-El proyecto es todavía una interfaz frontend. Los usuarios, los créditos, las sesiones, los eventos y los parámetros mostrados son datos de ejemplo definidos en el cliente. Las acciones de esta versión solo modifican el estado de la pantalla y no se guardan en un servidor.
-
-No hay aún backend, base de datos, autenticación real, roles/permisos, monedero, pagos, motor de juego, generador aleatorio, ni registro de auditoría inviolable. No se aceptan depósitos, retiros ni apuestas con dinero real. No usar datos personales reales en esta demo.
-
-## Siguiente secuencia técnica
-
-1. Backend API con autenticación robusta, sesiones seguras, roles y permisos por acción.
-2. PostgreSQL con migraciones, constraints, auditoría append-only y datos de prueba.
-3. Servicio de créditos virtuales con libro mayor transaccional; nunca confiar en saldos enviados por el navegador.
-4. Motor de juegos independiente con reglas publicadas, RNG verificable y pruebas estadísticas.
-5. API de administración, límites operativos, monitoreo, copias de seguridad y pruebas automatizadas.
-6. Evaluación legal y de cumplimiento antes de activar cualquier producto con dinero real en cualquier jurisdicción.
-
-## Rama de trabajo
-
-Desarrollo aislado en `panther-casino-admin`. La rama `main` no se utiliza para estos cambios.
+Todo el trabajo se mantiene en `panther-casino-admin`. La rama `main` no se modifica.
